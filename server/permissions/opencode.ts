@@ -146,6 +146,7 @@ export class OpencodeAsks {
   }
   private timer?: NodeJS.Timeout;
   private busy = false;
+  private lastError?: string; // logged once per distinct error, not on every poll
 
   constructor(private readonly opts: { registry: PermissionRegistry; serviceFile: string; fetchImpl?: typeof fetch }) {}
 
@@ -207,6 +208,7 @@ export class OpencodeAsks {
         }
       }
       this.waiting = waiting;
+      this.lastError = undefined;
       // Answered in infiniacode (or the session stopped): drop the wait; the registry releases the card.
       for (const [key, t] of this.items) {
         if (seen.has(key)) continue;
@@ -216,7 +218,9 @@ export class OpencodeAsks {
         this.pendingRaw.delete(key); // L7: an item skipped earlier (no page open) must not linger
       }
     } catch (err) {
-      log.warn(`infiniacode asks: ${errMsg(err)}`);
+      const msg = errMsg(err);
+      if (msg !== this.lastError) log.warn(`infiniacode asks: ${msg}`);
+      this.lastError = msg;
     } finally {
       this.busy = false;
     }

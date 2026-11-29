@@ -3,7 +3,7 @@
 //   npm run dev    -> tsx server/index.ts --dev (Vite em middleware mode, HMR no mesmo servidor)
 //   npm start      -> node dist/server/index.js (serve dist/client)
 import http from 'node:http';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { codexDirsRefused, isDefaultDir } from './accounts/detect';
 import { AccountsService } from './accounts/service';
 import { isTruthy, loadConfig, messagesOffReason, terminalOffReason, worldSocketUrl } from './config';
@@ -144,10 +144,11 @@ const agents = new SourceSet([claude]);
 const codexDirs = config.codex ? discoverCodexDirs(process.env, config.home) : [];
 const codex = codexDirs.length ? new CodexSource({ accounts, office, dirs: codexDirs, env: process.env, home: config.home }) : undefined;
 if (codex) agents.add(codex);
-// infiniacode / opencode v2 (sources/opencode/): polls the background service; on when its service.json exists,
-// HABBLAUD_OPENCODE=0 turns it off. Read-only.
+// infiniacode / opencode v2 (sources/opencode/): polls the background service; on when its state dir exists (the
+// service.json inside comes and goes with the service, and is re-read on every poll), HABBLAUD_OPENCODE=0 turns it
+// off. Read-only.
 const opencodeOff = ['0', 'false', 'off', 'no'].includes((process.env.HABBLAUD_OPENCODE ?? '').trim().toLowerCase());
-if (!opencodeOff && opencodeExists(opencodeServiceFile(process.env, config.home)))
+if (!opencodeOff && opencodeExists(dirname(opencodeServiceFile(process.env, config.home))))
   agents.add(new OpencodeSource({ accounts, office, home: config.home, env: process.env }));
 // Eventos dos hooks do Codex (POST /api/codex/events, mod/habblaud-codex/hook.mjs): vão para a fonte do Codex ao vivo
 // (CodexLive); sem ela (nenhuma pasta do Codex ou HABBLAUD_CODEX=0) a rota responde {ok: false}.
